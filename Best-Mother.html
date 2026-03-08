@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy March 8th</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Georgia', serif; }
+        canvas { position: absolute; left: 0; top: 0; z-index: 1; }
+
+        /* Container for UI elements */
+        #ui-layer {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 40px 0;
+            z-index: 10;
+            pointer-events: none; /* Allows clicking through to canvas if needed */
+        }
+
+        #header { text-align: center; color: white; text-shadow: 0 0 10px rgba(255,143,163,0.5); }
+        
+        /* The Picture Frame */
+        .photo-frame {
+            pointer-events: auto;
+            width: 250px;
+            height: 320px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 8px solid white;
+            border-bottom: 40px solid white; /* Polaroid style */
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5), 0 0 20px rgba(255,255,255,0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            transform: rotate(-3deg);
+            transition: transform 0.5s ease;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .photo-frame:hover { transform: rotate(0deg) scale(1.05); }
+
+        .photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* Keeps the photo from stretching */
+            background: #eee; /* Placeholder color */
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(-3deg); }
+            50% { transform: translateY(-15px) rotate(1deg); }
+        }
+
+        /* The "8" Button */
+        #btn-8 {
+            pointer-events: auto;
+            width: 80px;
+            height: 120px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 136, 255, 0.5);
+            border-radius: 40px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            font-size: 60px;
+            font-weight: bold;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 20px rgba(255, 68, 68, 0.3);
+            user-select: none;
+        }
+
+        #btn-8:hover { transform: scale(1.1); box-shadow: 0 0 30px rgba(255, 136, 255, 0.6); }
+        #btn-8:active { transform: scale(0.9); }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <div id="header">
+            <h1 style="margin-bottom: 5px;">Happy March 8th</h1>
+            <p style="margin-top: 0; opacity: 0.8;">Click 8 for a surprise</p>
+        </div>
+
+        <div class="photo-frame">
+            <img src="Best-Mother.jpeg" alt="Mom's Photo">
+        </div>
+
+        <div id="btn-8">8</div>
+    </div>
+
+    <canvas id="cnv"></canvas>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.162.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.162.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import { MathUtils, Vector2, Vector3, CatmullRomCurve3 } from "three";
+        import * as TWEEN from "three/addons/libs/tween.module.js";
+
+        const cnv = document.getElementById('cnv');
+        const ctx = cnv.getContext("2d");
+        let uY = val => cnv.height * 0.01 * val;
+        let uX = val => cnv.width * 0.01 * val;
+
+        function resize() { cnv.width = innerWidth; cnv.height = innerHeight; }
+        resize();
+        window.addEventListener("resize", resize);
+
+        class FireworkParticle {
+            constructor(x, y, color) {
+                this.x = x; this.y = y;
+                this.color = color;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 8 + 2;
+                this.vel = new Vector2(Math.cos(angle) * speed, Math.sin(angle) * speed);
+                this.alpha = 1;
+                this.gravity = 0.12;
+            }
+            update() {
+                this.vel.y += this.gravity;
+                this.x += this.vel.x;
+                this.y += this.vel.y;
+                this.alpha -= 0.012;
+            }
+            draw() {
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        let fireworks = [];
+        const spawnFirework = () => {
+            const x = Math.random() * cnv.width;
+            const y = Math.random() * (cnv.height * 0.7);
+            const palette = ["#f8f", "#fe8", "#d04", "#fff"];
+            for (let i = 0; i < 60; i++) {
+                fireworks.push(new FireworkParticle(x, y, palette[Math.floor(Math.random() * palette.length)]));
+            }
+        };
+
+        document.getElementById('btn-8').addEventListener('click', () => {
+            for(let i=0; i<6; i++) setTimeout(spawnFirework, i * 200);
+        });
+
+        class Background {
+            constructor() { this.stripes = ["#f44", "#f66", "#f88"]; this.stripeWidth = 15; this.shear = 5; }
+            draw() {
+                let hX = uX(50), hY = uY(50);
+                ctx.save();
+                ctx.fillStyle = "#d88"; ctx.fillRect(0, 0, cnv.width, cnv.height);
+                ctx.translate(hX, hY);
+                ctx.fillStyle = "#eaa"; ctx.beginPath();
+                ctx.roundRect(-uY(43), -uY(43), uY(86), uY(86), uY(13)); ctx.fill();
+                ctx.restore();
+                this.stripes.forEach((stripe, i, arr) => {
+                    ctx.lineWidth = uY(this.stripeWidth); ctx.strokeStyle = stripe; ctx.beginPath();
+                    let xPos = uY((-(arr.length - 1) * 0.5 + i) * this.stripeWidth);
+                    ctx.moveTo(hX - xPos + uY(this.shear), -uY(this.shear));
+                    ctx.lineTo(hX - xPos - uY(this.shear), uY(100 + this.shear)); ctx.stroke();
+                });
+            }
+        }
+
+        const bg = new Background();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            TWEEN.update();
+            ctx.clearRect(0, 0, cnv.width, cnv.height);
+            bg.draw();
+
+            fireworks.forEach((p, i) => {
+                p.update();
+                p.draw();
+                if (p.alpha <= 0) fireworks.splice(i, 1);
+            });
+        }
+        animate();
+    </script>
+</body>
+</html>
